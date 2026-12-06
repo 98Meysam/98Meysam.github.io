@@ -1,0 +1,605 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Proof of Work — Meysam Bahoush</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=IBM+Plex+Mono:wght@400;500;600&family=Vazirmatn:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  /* ================================================================
+     DESIGN SYSTEM — Swiss / International Typographic Style
+     Bespoke decision: every claim is typeset as a numbered evidence
+     exhibit (E—01 … E—10) with its outcome set as the figure.
+     Tokens: Primitive (OKLCH) → Semantic → Component. Nothing raw
+     in components. Palette = paper + ink + one functional accent,
+     distributed 60 / 30 / 10. Type: Archivo (display+body grotesque),
+     IBM Plex Mono (data), Vazirmatn (Persian). Scale 1.25 from 16px:
+     12 · 14 · 16 · 20 · 25 · 31 · 39 · 49 · 61. Space: 4pt base.
+     ================================================================ */
+  :root{
+    /* primitive */
+    --paper:        oklch(0.985 0.004 85);
+    --white:        oklch(1 0 0);
+    --ink-900:      oklch(0.205 0.012 260);
+    --ink-600:      oklch(0.44 0.012 260);
+    --ink-500:      oklch(0.56 0.010 260);
+    --accent-600:   oklch(0.55 0.165 42);
+    --accent-700:   oklch(0.465 0.145 40);
+    --accent-100:   oklch(0.955 0.028 55);
+    /* semantic */
+    --surface-base:   var(--paper);
+    --surface-raised: var(--white);
+    --text-primary:   var(--ink-900);
+    --text-secondary: var(--ink-600);
+    --text-tertiary:  var(--ink-500);
+    --accent:         var(--accent-600);
+    --accent-strong:  var(--accent-700);
+    --accent-subtle:  var(--accent-100);
+    --border-subtle:  oklch(0.205 0.012 260 / 0.14);
+    --border-strong:  oklch(0.205 0.012 260 / 0.34);
+    /* component */
+    --radius-card: 8px;
+    --radius-chip: 999px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --paper:        oklch(0.165 0.008 260);
+      --white:        oklch(0.215 0.010 260);
+      --ink-900:      oklch(0.94 0.005 90);
+      --ink-600:      oklch(0.74 0.008 260);
+      --ink-500:      oklch(0.62 0.008 260);
+      --accent-600:   oklch(0.70 0.145 45);
+      --accent-700:   oklch(0.78 0.125 48);
+      --accent-100:   oklch(0.27 0.045 42);
+      --border-subtle:  oklch(0.94 0.005 90 / 0.15);
+      --border-strong:  oklch(0.94 0.005 90 / 0.36);
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;background:var(--surface-base);color:var(--text-primary);
+    font-family:"Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased;
+  }
+  button, [role="button"], select, summary, input:not([type="checkbox"],[type="radio"]){min-height:2.25rem}
+  a{color:inherit}
+  .mono{font-family:"IBM Plex Mono", ui-monospace, monospace;font-variant-numeric:tabular-nums}
+  .wrap{max-width:1200px;margin:0 auto;padding-inline:24px}
+
+  /* one card component, everywhere */
+  .card{
+    background:var(--surface-raised);
+    border:1px solid var(--border-subtle);
+    border-radius:var(--radius-card);
+    padding:24px;
+  }
+  .label{
+    font-family:"IBM Plex Mono", monospace;font-size:12px;font-weight:600;
+    letter-spacing:.12em;text-transform:uppercase;color:var(--text-tertiary);margin:0;
+    font-variant-numeric:tabular-nums;
+  }
+
+  /* ---------- top strip ---------- */
+  .topstrip{border-bottom:1px solid var(--border-subtle)}
+  .topstrip-inner{
+    display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;justify-content:space-between;
+    padding-block:12px;
+    font-family:"IBM Plex Mono", monospace;font-size:12px;letter-spacing:.08em;
+    text-transform:uppercase;color:var(--text-secondary);
+  }
+  .topstrip-inner strong{color:var(--text-primary);font-weight:600}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--accent);display:inline-block;margin-inline-end:8px;vertical-align:1px}
+
+  /* ---------- hero (asymmetric 12-col) ---------- */
+  .hero{padding-top:64px}
+  .hero-kicker{
+    font-family:"IBM Plex Mono", monospace;font-size:12px;font-weight:600;letter-spacing:.14em;
+    text-transform:uppercase;color:var(--accent-strong);margin:0 0 24px;
+    display:flex;align-items:center;gap:16px;
+  }
+  .hero-kicker::after{content:"";height:1px;background:var(--border-subtle);flex:1}
+  h1{
+    font-size:clamp(40px, 7.6vw, 76px);line-height:1.0;letter-spacing:-.032em;font-weight:800;
+    margin:0;text-wrap:balance;
+  }
+  h1 .thin{
+    display:block;font-weight:500;color:var(--text-secondary);
+    font-size:.335em;letter-spacing:-.012em;line-height:1.3;margin-top:24px;max-width:30ch;
+  }
+  .hero-grid{
+    display:grid;grid-template-columns:repeat(12,1fr);gap:24px;
+    margin-top:48px;align-items:start;
+  }
+  .hero-lede{grid-column:1 / span 7;font-size:20px;line-height:1.55;color:var(--text-secondary);margin:4px 0 0}
+  .hero-lede strong{color:var(--text-primary);font-weight:700}
+  .hero-facts{grid-column:9 / span 4}
+  .fact-row{display:flex;justify-content:space-between;gap:16px;padding-block:10px;border-top:1px solid var(--border-subtle);font-size:14px}
+  .fact-row:first-of-type{border-top:none;padding-top:16px}
+  .fact-row dt{color:var(--text-secondary)}
+  .fact-row dd{margin:0;font-weight:600;text-align:end}
+  dl{margin:0}
+
+  /* ---------- stats (bento: one dominant figure, mixed tile sizes) ---------- */
+  .stats{display:grid;grid-template-columns:repeat(12,1fr);gap:16px;margin-top:48px}
+  .stat b{
+    display:block;font-weight:800;letter-spacing:-.03em;line-height:1;color:var(--accent-strong);
+    font-variant-numeric:tabular-nums;
+  }
+  .stat span{display:block;margin-top:12px;font-size:14px;line-height:1.5;color:var(--text-secondary)}
+  .stat-hero{grid-column:span 8;padding:32px}
+  .stat-hero b{font-size:clamp(49px,6.5vw,72px)}
+  .stat-hero span{font-size:16px;max-width:38ch}
+  .stat-side{grid-column:span 4}
+  .stat-side b{font-size:39px}
+  .stat-mid{grid-column:span 4}
+  .stat-mid b{font-size:39px}
+  .stat-wide{grid-column:span 12;display:flex;align-items:baseline;gap:24px}
+  .stat-wide b{font-size:39px;white-space:nowrap}
+  .stat-wide span{margin-top:0}
+
+  /* ---------- sections ---------- */
+  section.block{padding-top:96px}
+  .sec-head{margin-bottom:32px;border-top:2px solid var(--text-primary);padding-top:16px}
+  .sec-head .label{color:var(--accent-strong)}
+  .sec-head h2{font-size:31px;font-weight:800;letter-spacing:-.022em;line-height:1.15;margin:12px 0 0}
+  .sec-head p{margin:12px 0 0;color:var(--text-secondary);font-size:16px;max-width:62ch}
+
+  /* filters */
+  .filters{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 24px}
+  .chip{
+    appearance:none;border:1px solid var(--border-strong);background:transparent;color:var(--text-primary);
+    font-family:"IBM Plex Mono", monospace;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;
+    padding:9px 16px;border-radius:var(--radius-chip);cursor:pointer;min-height:40px;
+    transition:background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+  }
+  .chip:hover{border-color:var(--text-primary)}
+  .chip[aria-pressed="true"]{background:var(--text-primary);color:var(--surface-base);border-color:var(--text-primary)}
+
+  /* evidence exhibits */
+  .cards{display:grid;grid-template-columns:repeat(12,1fr);gap:16px}
+  .ev{grid-column:span 6;display:flex;flex-direction:column;gap:12px}
+  .ev[hidden]{display:none}
+  .ev-feature{grid-column:span 12}
+  .ev-top{display:flex;justify-content:space-between;gap:12px;align-items:center}
+  .tag{
+    font-family:"IBM Plex Mono", monospace;font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;
+    color:var(--accent-strong);background:var(--accent-subtle);padding:5px 10px;border-radius:var(--radius-chip);white-space:nowrap;
+  }
+  .ev-no{font-family:"IBM Plex Mono", monospace;font-size:12px;color:var(--text-tertiary);font-variant-numeric:tabular-nums}
+  .ev h3{margin:0;font-size:20px;font-weight:700;letter-spacing:-.015em;line-height:1.3}
+  .ev-feature h3{font-size:25px}
+  .ev p{margin:0;color:var(--text-secondary);font-size:14px;line-height:1.6;max-width:64ch}
+  .ev .result{margin-top:auto;border-top:1px solid var(--border-subtle);padding-top:16px;display:flex;gap:16px;align-items:baseline}
+  .ev .result b{font-size:25px;font-weight:800;letter-spacing:-.02em;color:var(--accent-strong);white-space:nowrap;font-variant-numeric:tabular-nums}
+  .ev .result span{font-size:14px;color:var(--text-secondary)}
+
+  /* roles */
+  .role{margin-top:16px;padding:0;overflow:hidden}
+  .role-head{display:grid;grid-template-columns:1fr auto;gap:8px 24px;padding:24px 24px 0;align-items:start}
+  .role-head h3{margin:0;font-size:25px;font-weight:800;letter-spacing:-.02em;line-height:1.25}
+  .role-org{font-weight:600;color:var(--accent-strong);font-size:16px;margin-top:4px}
+  .role-meta{font-family:"IBM Plex Mono", monospace;font-size:12px;color:var(--text-secondary);text-align:end;line-height:1.9;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .volunteer{
+    display:inline-block;font-family:"IBM Plex Mono", monospace;font-size:11px;font-weight:600;
+    letter-spacing:.08em;text-transform:uppercase;color:var(--text-primary);
+    border:1px solid var(--border-strong);border-radius:var(--radius-chip);padding:3px 10px;
+  }
+  .role-body{padding:16px 24px 24px}
+  .role-body ul{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:8px 32px}
+  .role-body li{font-size:14px;color:var(--text-secondary);line-height:1.55;padding-inline-start:20px;position:relative}
+  .role-body li::before{content:"";position:absolute;inset-inline-start:0;top:.6em;width:8px;height:2px;background:var(--accent)}
+  .role-body li b{color:var(--text-primary);font-weight:650}
+
+  /* process */
+  .process{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+  .step .n{
+    font-family:"IBM Plex Mono", monospace;font-size:31px;font-weight:600;color:var(--accent-strong);
+    line-height:1;font-variant-numeric:tabular-nums;
+  }
+  .step h3{margin:16px 0 8px;font-size:16px;font-weight:700}
+  .step p{margin:0;font-size:14px;color:var(--text-secondary);line-height:1.6}
+
+  /* skills / credentials */
+  .cols{display:grid;grid-template-columns:repeat(12,1fr);gap:16px}
+  .panel-a{grid-column:span 7}
+  .panel-b{grid-column:span 5}
+  .panel h3{margin:0 0 16px;font-size:20px;font-weight:800;letter-spacing:-.015em}
+  .panel h3 .label{display:block;margin-bottom:8px}
+  .skill-cloud{display:flex;flex-wrap:wrap;gap:8px}
+  .skill{
+    font-size:14px;font-weight:550;color:var(--text-primary);
+    border:1px solid var(--border-subtle);background:var(--surface-base);
+    border-radius:var(--radius-chip);padding:7px 14px;
+  }
+  .cert-row{padding-block:12px;border-top:1px solid var(--border-subtle)}
+  .cert-row:first-of-type{border-top:none;padding-top:4px}
+  .cert-top{display:flex;justify-content:space-between;gap:16px;font-size:14px}
+  .cert-top b{font-weight:650}
+  .cert-top span{color:var(--text-secondary);white-space:nowrap}
+  .cert-id{font-family:"IBM Plex Mono", monospace;font-size:12px;color:var(--text-tertiary);margin-top:4px;word-break:break-all;font-variant-numeric:tabular-nums}
+  .plain-list{margin:0;padding:0;list-style:none}
+  .plain-list li{padding-block:10px;border-top:1px solid var(--border-subtle);font-size:14px;color:var(--text-secondary)}
+  .plain-list li:first-child{border-top:none;padding-top:4px}
+  .plain-list b{color:var(--text-primary)}
+
+  /* persian summary — Vazirmatn, Persian line-height 1.85, logical props only */
+  .fa-summary .label{color:var(--accent-strong)}
+  .fa-summary p{
+    font-family:"Vazirmatn", "Archivo", sans-serif;
+    font-size:19px;line-height:1.85;margin:16px 0 0;color:var(--text-primary);
+  }
+
+  /* closing */
+  .closing{margin-top:96px;display:grid;grid-template-columns:repeat(12,1fr);gap:16px;align-items:start}
+  .closing-main{grid-column:span 7}
+  .closing-side{grid-column:span 5}
+  .closing h2{margin:0 0 12px;font-size:31px;font-weight:800;letter-spacing:-.022em;line-height:1.15}
+  .closing p{margin:0;color:var(--text-secondary);font-size:16px;line-height:1.65;max-width:52ch}
+  .closing .note{margin-top:24px;font-size:14px;color:var(--text-primary);font-weight:600}
+  .closing ul{margin:0;padding:0;list-style:none}
+  .closing li{padding-block:11px;border-top:1px solid var(--border-subtle);font-size:14px;display:flex;justify-content:space-between;gap:16px}
+  .closing li:first-child{border-top:none;padding-top:4px}
+  .closing li span{color:var(--text-tertiary);font-family:"IBM Plex Mono", monospace;font-size:11px;text-transform:uppercase;letter-spacing:.08em;padding-top:4px;white-space:nowrap}
+  .closing a{color:var(--accent-strong);font-weight:650;text-decoration:none}
+  .closing a:hover{text-decoration:underline}
+
+  footer{padding-block:64px 48px;color:var(--text-secondary);font-size:14px}
+  footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between;border-top:1px solid var(--border-subtle);padding-top:24px}
+  footer .mono{font-size:12px;letter-spacing:.06em}
+
+  /* ---------- responsive contract: 1440 / 768 / 390 ---------- */
+  @media (max-width:900px){
+    .hero-lede{grid-column:1 / span 12}
+    .hero-facts{grid-column:1 / span 12}
+    .stat-hero{grid-column:span 12}
+    .stat-side,.stat-mid{grid-column:span 6}
+    .panel-a,.panel-b{grid-column:span 12}
+    .closing-main,.closing-side{grid-column:span 12}
+    .process{grid-template-columns:1fr 1fr}
+    section.block{padding-top:64px}
+    .closing{margin-top:64px}
+  }
+  @media (max-width:560px){
+    .ev{grid-column:span 12}
+    .stat-side,.stat-mid{grid-column:span 12}
+    .stat-wide{flex-direction:column;gap:8px}
+    .process{grid-template-columns:1fr}
+    .role-body ul{grid-template-columns:1fr}
+    .role-head{grid-template-columns:1fr}
+    .role-meta{text-align:start;white-space:normal}
+    .hero{padding-top:48px}
+    .wrap{padding-inline:16px}
+  }
+  @media (prefers-reduced-motion: reduce){
+    html{scroll-behavior:auto}
+    .chip{transition:none}
+  }
+  @media print{
+    .filters{display:none}
+    body{background:#fff}
+  }
+</style>
+</head>
+<body>
+
+<div class="topstrip">
+  <div class="wrap topstrip-inner">
+    <span><strong>Proof of Work</strong> &nbsp;·&nbsp; Evidence, not claims</span>
+    <span><span class="dot"></span>Tehran, Iran &nbsp;·&nbsp; Open to new roles</span>
+  </div>
+</div>
+
+<header class="hero">
+  <div class="wrap">
+    <p class="hero-kicker">Community Operations · Localization · Player Support</p>
+    <h1>Meysam Bahoush
+      <span class="thin">Community Operations &amp; Localization Specialist — known online as Heiraad</span>
+    </h1>
+
+    <div class="hero-grid">
+      <p class="hero-lede">
+        Six years of running gaming communities that people actually stay in. I moderate, support,
+        translate, and document — across Discord servers and the Plato app — for communities totaling
+        <strong>40,000+ members</strong>. This page is the evidence behind the résumé: the growth,
+        the bug reports, the translations, and the outcomes, with the numbers attached.
+        Both of my long-term roles are <strong>volunteer</strong> roles, and they are labelled as such everywhere on this page.
+      </p>
+      <div class="card hero-facts">
+        <p class="label">At a glance</p>
+        <dl>
+          <div class="fact-row"><dt>Based in</dt><dd>Tehran, Iran</dd></div>
+          <div class="fact-row"><dt>Experience</dt><dd>6+ years, since 2019</dd></div>
+          <div class="fact-row"><dt>Languages</dt><dd>Persian (native) · English</dd></div>
+          <div class="fact-row"><dt>English level</dt><dd>Professional working</dd></div>
+          <div class="fact-row"><dt>Work modes</dt><dd>Onsite / hybrid in Tehran · Remote</dd></div>
+        </dl>
+      </div>
+    </div>
+
+    <div class="stats" aria-label="Key numbers">
+      <div class="card stat stat-hero"><b>40,000+</b><span>Members across the communities I help run and moderate — the total reach of six years of community work, 2019–present</span></div>
+      <div class="card stat stat-side"><b>400+</b><span>Members in the Persian-speaking Plato community I built from zero</span></div>
+      <div class="card stat stat-mid"><b>110 → 500+</b><span>Growth of Plato's main community during my time contributing to it, since 2022</span></div>
+      <div class="card stat stat-mid"><b>50+</b><span>Software bugs reported with reproduction steps and evidence</span></div>
+      <div class="card stat stat-mid"><b>30+</b><span>Of those reported issues subsequently fixed and resolved</span></div>
+      <div class="card stat stat-wide"><b>20+</b><span>Game concepts and feature ideas proposed to the Plato team, from first-hand community signal</span></div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- EVIDENCE -->
+  <section class="block" id="evidence">
+    <div class="sec-head">
+      <p class="label">01 — Evidence</p>
+      <h2>Evidence, by type of work</h2>
+      <p>Each item states what was done and what came of it. Filter by the kind of work you are hiring for.</p>
+    </div>
+
+    <div class="filters" role="group" aria-label="Filter evidence by type of work">
+      <button class="chip" type="button" data-filter="all" aria-pressed="true">All work</button>
+      <button class="chip" type="button" data-filter="community" aria-pressed="false">Community</button>
+      <button class="chip" type="button" data-filter="localization" aria-pressed="false">Localization</button>
+      <button class="chip" type="button" data-filter="qa" aria-pressed="false">QA &amp; Bugs</button>
+      <button class="chip" type="button" data-filter="product" aria-pressed="false">Product Ideas</button>
+    </div>
+
+    <div class="cards" id="cards">
+      <article class="card ev ev-feature" data-cat="community">
+        <div class="ev-top"><span class="tag">Community</span><span class="ev-no">E—01</span></div>
+        <h3>Grew Plato's main community from under 110 to 500+ members</h3>
+        <p>As a Persian localization and community contributor, I ran day-to-day engagement, onboarding and events in a community that was under 110 members when I joined the effort — and helped take it past 500.</p>
+        <div class="result"><b>110 → 500+</b><span>members, grown and sustained since 2022</span></div>
+      </article>
+
+      <article class="card ev" data-cat="community">
+        <div class="ev-top"><span class="tag">Community</span><span class="ev-no">E—02</span></div>
+        <h3>Built a Persian-speaking community of 400+ from zero</h3>
+        <p>Persian players had no home in Plato. I built one: recruiting members, setting norms, answering questions in Persian, and connecting them to the wider international community.</p>
+        <div class="result"><b>400+</b><span>members in a community that did not exist before</span></div>
+      </article>
+
+      <article class="card ev" data-cat="community">
+        <div class="ev-top"><span class="tag">Community</span><span class="ev-no">E—03</span></div>
+        <h3>Moderation across communities totaling 40,000+ members</h3>
+        <p>Since 2019 I have moderated multiple international Discord gaming communities — enforcing policy, de-escalating conflicts, handling escalations, and onboarding new members and moderators.</p>
+        <div class="result"><b>6+ yrs</b><span>of continuous moderation and community operations, 2019–present</span></div>
+      </article>
+
+      <article class="card ev" data-cat="community">
+        <div class="ev-top"><span class="tag">Community</span><span class="ev-no">E—04</span></div>
+        <h3>Moderation beyond Discord, in selected periods</h3>
+        <p>The same work, on the platforms each community actually used: moderation and community support on Twitch, Reddit, Kick and Telegram during selected periods alongside the core Discord work.</p>
+        <div class="result"><b>5</b><span>platforms covered: Discord, Twitch, Reddit, Kick, Telegram</span></div>
+      </article>
+
+      <article class="card ev" data-cat="localization">
+        <div class="ev-top"><span class="tag">Localization</span><span class="ev-no">E—05</span></div>
+        <h3>English → Persian localization of live game content</h3>
+        <p>As a localization contributor for Plato, I translate game updates, patch notes, announcements and in-game content into Persian — the version Persian players actually read when a release ships.</p>
+        <div class="result"><b>EN → FA</b><span>patch notes, announcements and game content, on release cadence</span></div>
+      </article>
+
+      <article class="card ev" data-cat="localization">
+        <div class="ev-top"><span class="tag">Localization</span><span class="ev-no">E—06</span></div>
+        <h3>Localization that feeds support, not just text</h3>
+        <p>Running the Persian community means I hear immediately when a translation confuses players. That feedback loop — glossary consistency, register, real player questions — is what keeps the Persian text usable.</p>
+        <div class="result"><b>400+</b><span>members in the Persian-speaking community that uses this content every day</span></div>
+      </article>
+
+      <article class="card ev" data-cat="qa">
+        <div class="ev-top"><span class="tag">QA &amp; Bugs</span><span class="ev-no">E—07</span></div>
+        <h3>50+ bug reports written to be reproduced, not just read</h3>
+        <p>Every report follows the same discipline: exact steps, environment, expected vs. actual behaviour, and evidence — including video captures in bug reports, so a developer can reproduce the issue without a follow-up round.</p>
+        <div class="result"><b>50+</b><span>documented reports with reproduction evidence</span></div>
+      </article>
+
+      <article class="card ev" data-cat="qa">
+        <div class="ev-top"><span class="tag">QA &amp; Bugs</span><span class="ev-no">E—08</span></div>
+        <h3>30+ of the reported issues were fixed</h3>
+        <p>More than 30 of the issues I reported were subsequently resolved by the Plato team. Reports that get fixed are reports that were written clearly enough to act on — that is the standard I work to.</p>
+        <div class="result"><b>30+</b><span>reported issues fixed and closed by the development team</span></div>
+      </article>
+
+      <article class="card ev" data-cat="product">
+        <div class="ev-top"><span class="tag">Product Ideas</span><span class="ev-no">E—09</span></div>
+        <h3>20+ game concepts and feature proposals</h3>
+        <p>From inside the community, I have proposed more than 20 game concepts and feature ideas to the Plato team — grounded in what players ask for, complain about, and work around every day.</p>
+        <div class="result"><b>20+</b><span>concepts and features proposed from first-hand community signal</span></div>
+      </article>
+
+      <article class="card ev" data-cat="product">
+        <div class="ev-top"><span class="tag">Product Ideas</span><span class="ev-no">E—10</span></div>
+        <h3>A standing channel between players and developers</h3>
+        <p>I coordinate directly with Plato developers and community moderators: surfacing recurring player issues, prioritising what the community feels most, and carrying decisions and explanations back to players.</p>
+        <div class="result"><b>2-way</b><span>player signal up, product decisions back down — in two languages</span></div>
+      </article>
+    </div>
+  </section>
+
+  <!-- ROLES -->
+  <section class="block" id="roles">
+    <div class="sec-head">
+      <p class="label">02 — Roles</p>
+      <h2>Roles behind the evidence</h2>
+      <p>Two long-running roles account for nearly all of the work above. Both are volunteer roles — stated plainly, because proof of work should not need fine print.</p>
+    </div>
+
+    <div class="card role">
+      <div class="role-head">
+        <div>
+          <h3>Persian Localization &amp; Community Contributor</h3>
+          <div class="role-org">Plato App</div>
+        </div>
+        <div class="role-meta">Sep 2022 — Present<br><span class="volunteer">Volunteer</span></div>
+      </div>
+      <div class="role-body">
+        <ul>
+          <li>Grew the main community from fewer than 110 members to <b>500+</b></li>
+          <li>Built and run a Persian-speaking community of <b>400+</b> members</li>
+          <li>Translate game updates, patch notes, announcements and content (EN → FA)</li>
+          <li>Reported <b>50+</b> software bugs with reproduction evidence; <b>30+</b> resolved</li>
+          <li>Proposed <b>20+</b> game concepts and feature ideas</li>
+          <li>Coordinate with developers and community moderators; support onboarding and user guidance</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="card role">
+      <div class="role-head">
+        <div>
+          <h3>Community Operations Specialist</h3>
+          <div class="role-org">Multiple Discord Gaming Communities</div>
+        </div>
+        <div class="role-meta">Jan 2019 — Present<br><span class="volunteer">Volunteer</span></div>
+      </div>
+      <div class="role-body">
+        <ul>
+          <li>Moderation and operations for international gaming communities totaling <b>40,000+</b> members</li>
+          <li>Community policies, escalation processes and conflict resolution</li>
+          <li>Text-based user support and ticket-style issue resolution</li>
+          <li>User onboarding and moderator guidance</li>
+          <li>Additional moderation on Twitch, Reddit, Kick and Telegram in selected periods</li>
+          <li>Cross-functional communication with community moderators and developers</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- PROCESS -->
+  <section class="block" id="process">
+    <div class="sec-head">
+      <p class="label">03 — Process</p>
+      <h2>How the work gets done</h2>
+      <p>A résumé lists duties. This is the method behind one of them — a bug report, from first sighting to a fix a developer can ship.</p>
+    </div>
+    <div class="process">
+      <div class="card step"><span class="n">1</span><h3>Reproduce it</h3><p>Trigger the issue again on purpose and pin down the exact steps, device and conditions where it happens — and where it doesn't.</p></div>
+      <div class="card step"><span class="n">2</span><h3>Capture evidence</h3><p>Record video capture and screenshots of the failure as it happens, so nobody has to take the report on faith.</p></div>
+      <div class="card step"><span class="n">3</span><h3>Write it to be acted on</h3><p>Steps to reproduce, expected vs. actual behaviour, frequency and impact — structured so a developer can start immediately.</p></div>
+      <div class="card step"><span class="n">4</span><h3>Follow it to closed</h3><p>Answer developer questions, verify the fix when it ships, and tell the community what changed. 30+ reports have ended here.</p></div>
+    </div>
+  </section>
+
+  <!-- SKILLS / CREDENTIALS -->
+  <section class="block" id="skills">
+    <div class="sec-head">
+      <p class="label">04 — Skills &amp; credentials</p>
+      <h2>Skills &amp; credentials</h2>
+      <p>The toolkit the work above was done with, and the certifications behind the support and CRM side of it.</p>
+    </div>
+
+    <div class="cols">
+      <div class="card panel panel-a">
+        <h3><span class="label">Toolkit</span>Skills &amp; tools</h3>
+        <div class="skill-cloud">
+          <span class="skill">Community Management</span>
+          <span class="skill">Discord</span>
+          <span class="skill">Conflict Resolution</span>
+          <span class="skill">Ticket-Based Support</span>
+          <span class="skill">Localization (EN → FA)</span>
+          <span class="skill">Bug Reporting &amp; QA Documentation</span>
+          <span class="skill">Zendesk</span>
+          <span class="skill">Freshdesk</span>
+          <span class="skill">HubSpot CRM</span>
+          <span class="skill">Jira</span>
+          <span class="skill">Notion</span>
+          <span class="skill">Slack</span>
+          <span class="skill">Google Workspace</span>
+          <span class="skill">Power BI</span>
+          <span class="skill">Figma</span>
+          <span class="skill">Canva</span>
+          <span class="skill">Linux · Arch · Fedora</span>
+        </div>
+        <h3 style="margin-top:32px"><span class="label">Background</span>Education</h3>
+        <ul class="plain-list">
+          <li><b>High School Diploma in Accounting</b> — Shohada Boys High School, Tehran, 2016–2019</li>
+        </ul>
+      </div>
+
+      <div class="card panel panel-b">
+        <h3><span class="label">Verified</span>Certifications</h3>
+        <div class="cert-row">
+          <div class="cert-top"><b>Google Analytics Certification</b><span>Google</span></div>
+          <div class="cert-id">Valid Sep 2026 – Sep 2027</div>
+        </div>
+        <div class="cert-row">
+          <div class="cert-top"><b>HubSpot Inbound Sales</b><span>HubSpot</span></div>
+          <div class="cert-id">ID 585ba06bad9949d78a6c91c81261e029 · Valid Sep 2026 – Oct 2028</div>
+        </div>
+        <div class="cert-row">
+          <div class="cert-top"><b>HubSpot Sales Hub Software</b><span>HubSpot</span></div>
+          <div class="cert-id">ID be6d5d6eab48438b01249a572da6d16 · Valid Sep 2026 – Oct 2027</div>
+        </div>
+        <div class="cert-row">
+          <div class="cert-top"><b>HubSpot Service Hub Software</b><span>HubSpot</span></div>
+          <div class="cert-id">ID e29812239eb04bee948ac52068936c78 · Valid Nov 2026 – Dec 2027</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PERSIAN SUMMARY -->
+  <section class="block" id="persian" lang="fa" dir="rtl">
+    <div class="sec-head">
+      <p class="label">05 — خلاصه فارسی</p>
+      <h2>به فارسی، کوتاه</h2>
+    </div>
+    <div class="card fa-summary">
+      <p class="label">خلاصه</p>
+      <p>میثم باهوشم، اهل تهران. بیش از ۶ ساله که داوطلبانه کامیونیتی‌های گیمینگ رو مدیریت می‌کنم؛ در مجموع بیش از ۴۰ هزار کاربر. از ۲۰۲۲ تو اپ پلاتو بومی‌سازی انگلیسی به فارسی می‌کنم و تو کامیونیتی فارسی‌ش هم فعالم؛ کامیونیتی اصلی از زیر ۱۱۰ عضو به بالای ۵۰۰ رسید و کامیونیتی فارسی هم بالای ۴۰۰ عضو داره. تا حالا بیش از ۵۰ تا باگ گزارش کردم که بیش از ۳۰ تاش درست شده، و بیش از ۲۰ تا ایده دادم که چندتاش اجرا شد. دنبال کارم تو عملیات کامیونیتی، پشتیبانی مشتری و بومی‌سازی انگلیسی به فارسی.</p>
+    </div>
+  </section>
+
+  <!-- CLOSING -->
+  <div class="closing">
+    <div class="card closing-main">
+      <h2>What I'm looking for</h2>
+      <p>The work on this page was done unpaid, for years, because the communities mattered to me. I'm now looking to do the same work professionally — with the same standard of evidence attached.</p>
+      <p class="note">Work samples available on request.</p>
+    </div>
+    <div class="card closing-side">
+      <ul>
+        <li>Community Operations / Management <span>Target role</span></li>
+        <li>Player &amp; Customer Support (text / ticket) <span>Target role</span></li>
+        <li>Localization, EN → FA <span>Target role</span></li>
+        <li>Tehran onsite / hybrid · Remote worldwide <span>Availability</span></li>
+        <li><a href="https://www.linkedin.com/in/meysam-bahoush" target="_blank" rel="noopener">LinkedIn — meysam-bahoush</a> <span>Contact</span></li>
+      </ul>
+    </div>
+  </div>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <span class="mono">MEYSAM BAHOUSH · HEIRAAD · TEHRAN</span>
+    <span>All figures from résumé and community records. Built December 2026.</span>
+    <span class="mono">CONCEPT BY HEIRAAD</span>
+  </div>
+</footer>
+
+<script>
+  (function () {
+    var chips = Array.prototype.slice.call(document.querySelectorAll('.chip'));
+    var cards = Array.prototype.slice.call(document.querySelectorAll('#cards .card'));
+    chips.forEach(function (chip) {
+      chip.addEventListener('click', function () {
+        var f = chip.getAttribute('data-filter');
+        chips.forEach(function (c) { c.setAttribute('aria-pressed', c === chip ? 'true' : 'false'); });
+        cards.forEach(function (card) {
+          var show = f === 'all' || card.getAttribute('data-cat') === f;
+          card.hidden = !show;
+        });
+      });
+    });
+  })();
+</script>
+</body>
+</html>
